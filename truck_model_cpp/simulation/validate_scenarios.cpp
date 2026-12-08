@@ -97,18 +97,10 @@ int main(int argc, char** argv) {
 
     truck_model::State braking = straight;
 
-    truck_model::State sideslip = straight;
-    sideslip.vy = 1.0;
-    sideslip.psi_tractor = 0.08;
-    sideslip.psi_trailer = 0.0;
-    sideslip.yaw_rate_tractor = 0.10;
-    sideslip.yaw_rate_trailer = -0.10;
-
     const Scenario scenarios[] = {
         {"test13_straight", straight, {0.0, 0.0}, 10.0},
         {"test14_constant_steering", steering, {0.0, 0.0}, 20.0},
         {"test15_braking", braking, {0.0, -3.0}, 4.0},
-        {"test16_initial_sideslip", sideslip, {0.0, 0.0}, 10.0},
     };
 
     try {

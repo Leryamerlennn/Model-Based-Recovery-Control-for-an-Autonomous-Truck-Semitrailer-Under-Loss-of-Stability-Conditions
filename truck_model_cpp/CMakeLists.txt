@@ -28,8 +28,8 @@ if(TRUCK_MODEL_BUILD_EXAMPLES)
     add_executable(validate_scenarios simulation/validate_scenarios.cpp)
     target_link_libraries(validate_scenarios PRIVATE truck_model::truck_model)
 
-    add_executable(validate_mppi simulation/validate_mppi.cpp)
-    target_link_libraries(validate_mppi PRIVATE truck_model::truck_model)
+    add_executable(validate_mppi_diagnostic simulation/validate_mppi_diagnostic.cpp)
+    target_link_libraries(validate_mppi_diagnostic PRIVATE truck_model::truck_model)
 endif()
 
 if(TRUCK_MODEL_BUILD_TESTS)

@@ -54,11 +54,18 @@ struct Parameters {
     double friction_coefficient{0.4};
     double gravity{9.81};
 
+    // Longitudinal resistance of the complete tractor-trailer combination.
+    double air_density{1.225};                  // kg/m^3
+    double drag_coefficient{0.7};               // dimensionless
+    double frontal_area{10.0};                  // m^2
+    double rolling_resistance_coefficient{0.006};
+    double rolling_resistance_smoothing_speed{0.1}; // m/s
+
     // Actuator/numerical limits.
     double max_steering_angle{0.6};
-    double max_steering_rate{0.8};
-    double max_acceleration{3.0};
-    double max_braking_deceleration{8.0};
+    double max_steering_rate{0.3141592653589793}; // 18 deg/s, front road wheels
+    double max_acceleration{4.0};
+    double max_braking_deceleration{4.0};
     double minimum_slip_speed{0.5};
 };
 
@@ -77,11 +84,18 @@ struct Diagnostics {
     double rear_normal_load{};
     double trailer_normal_load{};
 
+    double aerodynamic_drag_force{};
+    double rolling_resistance_force{};
+
     AxleForce front_force{};
     AxleForce rear_force{};
     AxleForce trailer_force{};
     std::array<double, 4> generalized_force{};
     std::array<double, 4> velocity_derivative{}; // dvx, dvy, dr1, dr2
+    // Axle-local tire forces before friction-circle saturation.
+    AxleForce front_force_requested{};
+    AxleForce rear_force_requested{};
+    AxleForce trailer_force_requested{};
 };
 
 class TruckModel {

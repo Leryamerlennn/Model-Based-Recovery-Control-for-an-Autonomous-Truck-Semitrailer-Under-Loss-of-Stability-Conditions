@@ -101,12 +101,16 @@ void validate_parameters(const Parameters& p) {
         p.tractor_yaw_inertia > 0.0 && p.trailer_yaw_inertia > 0.0 &&
         p.l1 > 0.0 && p.l2 > 0.0 && p.l3 > 0.0 && p.b1 > 0.0 && p.b3 > 0.0 &&
         p.front_cornering_stiffness > 0.0 && p.rear_cornering_stiffness > 0.0 &&
-        p.trailer_cornering_stiffness > 0.0 && p.gravity > 0.0 && 
+        p.trailer_cornering_stiffness > 0.0 && p.gravity > 0.0 &&
         p.friction_coefficient > 0.0 && p.max_steering_angle > 0.0 &&
         p.max_steering_rate > 0.0 && p.max_acceleration > 0.0 &&
-        p.max_braking_deceleration > 0.0 && p.minimum_slip_speed > 0.0;
-    if (!positive) {
-        throw std::invalid_argument("truck model parameters must be positive");
+        p.max_braking_deceleration > 0.0 && p.minimum_slip_speed > 0.0 &&
+        p.air_density > 0.0 && p.frontal_area > 0.0 &&
+        p.rolling_resistance_smoothing_speed > 0.0;
+    const bool non_negative = p.drag_coefficient >= 0.0 &&
+        p.rolling_resistance_coefficient >= 0.0;
+    if (!positive || !non_negative) {
+        throw std::invalid_argument("truck model parameters are invalid");
     }
 }
 
@@ -230,8 +234,17 @@ Diagnostics TruckModel::evaluate(const State& raw_state, const Control& raw_cont
     const double trailer_x = trailer.longitudinal * cos_eta + trailer.lateral * sin_eta;
     const double trailer_y = -trailer.longitudinal * sin_eta + trailer.lateral * cos_eta;
 
+    const double total_mass = p.tractor_mass + p.trailer_mass;
+    const double aerodynamic_drag_force =
+        -0.5 * p.air_density * p.drag_coefficient * p.frontal_area *
+        state.vx * std::abs(state.vx);
+    const double rolling_resistance_force =
+        -p.rolling_resistance_coefficient * total_mass * p.gravity *
+        std::tanh(state.vx / p.rolling_resistance_smoothing_speed);
+
     Vector4 generalized_force{
-        front_x + rear.longitudinal + trailer_x,
+        front_x + rear.longitudinal + trailer_x + aerodynamic_drag_force +
+            rolling_resistance_force,
         front_y + rear.lateral + trailer_y,
         p.l1 * front_y - p.l3 * rear.lateral - p.l2 * trailer_y,
         -trailer_length * trailer.lateral
@@ -262,8 +275,13 @@ Diagnostics TruckModel::evaluate(const State& raw_state, const Control& raw_cont
     }
     const Vector4 velocity_derivative = solve_linear_system(inertia, rhs);
 
-    return {eta, alpha_front, alpha_rear, alpha_trailer, front_normal_load, rear_normal_load, trailer_normal_load, front, rear, trailer,
-            generalized_force, velocity_derivative};
+    return {eta, alpha_front, alpha_rear, alpha_trailer,
+            front_normal_load, rear_normal_load, trailer_normal_load,
+            aerodynamic_drag_force, rolling_resistance_force,
+            front, rear, trailer, generalized_force, velocity_derivative,
+            {front_fx_command, front_fy_nominal},
+            {rear_fx_command, rear_fy_nominal},
+            {trailer_fx_command, trailer_fy_nominal}};
 }
 
 State TruckModel::derivative(const State& state, const Control& raw_control) const {
